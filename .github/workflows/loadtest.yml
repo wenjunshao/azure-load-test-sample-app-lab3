@@ -31,9 +31,16 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       # Run the load test
+      - name: Add Node.js 24 compatibility shim
+        shell: bash
+        run: |
+          printf '%s\n' "const util = require('node:util');" "util.isNullOrUndefined ??= (value) => value == null;" > "$RUNNER_TEMP/node24-util-polyfill.cjs"
+
       - name: Azure Load Testing
+        env:
+          NODE_OPTIONS: --require=${{ runner.temp }}/node24-util-polyfill.cjs
         # Pinning the action to a specific commit SHA to avoid breaking changes in the future.
-        uses: azure/load-testing@ee10e5a4d28fd694354b3d82b7753297d24e81b3 # v1.2.5
+        uses: azure/load-testing@5c5d948af73990aa1c0732e255897d1b1b4c0e7b # v1.2.5
         with:
           loadTestConfigFile: 'config.yaml'
           loadTestResource: ${{ env.LOAD_TEST_RESOURCE}}
